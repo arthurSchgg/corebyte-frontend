@@ -243,7 +243,69 @@ async function initProduct() {
   } catch (error) { clear(container); container.append(errorBox(error.message)); }
 }
 
+function initLogin() {
+  const form = document.getElementById("login-form");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); const button=form.querySelector('button[type="submit"]'); setBusy(button,true,"Signing in...");
+    try { await login(document.getElementById("login-email").value.trim(),document.getElementById("login-password").value);location.replace(safeNext()); }
+    catch(error){ showMessage("login-feedback",error.message);setBusy(button,false); }
+  });
+}
+function initRegister() {
+  const form=document.getElementById("register-form");
+  form.addEventListener("submit",async(e)=>{
+    e.preventDefault();
+    if (document.getElementById("register-confirm").value !== document.getElementById("register-password").value) return showMessage("register-feedback","Passwords do not match.");
+    const button=form.querySelector('button[type="submit"]');setBusy(button,true,"Creating account...");
+    try { await api.register({name:document.getElementById("register-name").value.trim(),email:document.getElementById("register-email").value.trim(),password:document.getElementById("register-password").value});location.href="./login.html"; }
+    catch(error){showMessage("register-feedback",error.message);setBusy(button,false);}
+  });
+}
+
+async function initProfile() {
+  if (!requireLogin()) return;
+  const form=document.getElementById("profile-form");
+  try { const p=await api.profile();document.getElementById("profile-name").value=p.name;document.getElementById("profile-email").value=p.email; }
+  catch(error){showMessage("profile-feedback",error.message);}
+  form.addEventListener("submit",async(e)=>{
+    e.preventDefault();const btn=form.querySelector('button[type="submit"]');setBusy(btn,true,"Saving...");
+    try{await api.updateProfile({name:document.getElementById("profile-name").value.trim(),email:document.getElementById("profile-email").value.trim()});showMessage("profile-feedback","Profile updated.",true);}
+    catch(error){showMessage("profile-feedback",error.message);}
+    finally{setBusy(btn,false);}
+  });
+  const password=document.getElementById("password-form");
+  password.addEventListener("submit",async(e)=>{
+    e.preventDefault();const btn=password.querySelector('button[type="submit"]');setBusy(btn,true,"Updating...");
+    try{await api.changePassword({currentPassword:document.getElementById("password-current").value,newPassword:document.getElementById("password-new").value});logout();location.replace("./login.html");}
+    catch(error){showMessage("password-feedback",error.message);setBusy(btn,false);}
+  });
+  document.getElementById("logout-button").addEventListener("click",()=>{logout();location.replace("../index.html");});
+  document.getElementById("deactivate-button").addEventListener("click",async()=>{
+    if(!confirm("Deactivate your Corebyte account? This will prevent future logins."))return;
+    try{await api.deactivate();logout();location.replace("../index.html");}
+    catch(error){toast(error.message);}
+  });
+}
+
+async function initOrders() {
+  if (!requireLogin()) return;
+  const list=document.getElementById("orders-list");
+  try {
+    const orders=await api.orders();clear(list);
+    if(!orders.length)return list.append(emptyBox("No orders yet","After checkout, your orders will appear here.","./products.html","Explore products"));
+    orders.forEach(order=>{
+      const card=node("article","order-card");const header=node("div","order-meta");const title=node("div");
+      title.append(node("h2","",`Order #${order.id}`),node("p","",dateLabel(order.createdAt)));
+      header.append(title,node("span","order-status",order.status));card.append(header);
+      (order.items||[]).forEach(item=>{
+        const row=node("div","order-line");row.append(node("span","",`${item.productName} × ${item.quantity}`),node("span","",formatPrice(item.subtotal)));card.append(row);
+      });
+      const total=node("div","order-total");total.append(node("span","","Total"),node("span","",formatPrice(order.total)));card.append(total);list.append(card);
+    });
+  }catch(error){clear(list);list.append(errorBox(error.message));}
+}
+
 window.addEventListener("corebyte:session-expired",()=>{ toast("Your session has expired. Please sign in again."); });
 setupHeader();
-const initializers = {home:loadFeatured,products:initCatalog,product:initProduct};
+const initializers = {home:loadFeatured,products:initCatalog,product:initProduct,login:initLogin,register:initRegister,profile:initProfile,orders:initOrders};
 initializers[page]?.();
