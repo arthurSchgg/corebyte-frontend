@@ -48,6 +48,8 @@ export const api = {
     return request(`/v1/corebyte-product?${qs(params)}`, { auth: false });
   },
   product: (id) => request(`/v1/corebyte-product/${encodeURIComponent(id)}`, { auth: false }),
+  // Separate read-only prices from external retailers; the backend holds the SerpApi key.
+  externalOffers: (productId) => request(`/v1/price-comparison/products/${encodeURIComponent(productId)}`),
   productByName: (name) => request(`/v1/corebyte-product/search?${qs({ name })}`, { auth: false }),
   register: (data) => request("/v1/corebyte-user", { method: "POST", data, auth: false }),
   login: (data) => request("/v1/auth/login", { method: "POST", data, auth: false }),

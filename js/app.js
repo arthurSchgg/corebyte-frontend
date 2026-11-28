@@ -379,6 +379,74 @@ function initCatalog() {
   load();
 }
 
+
+function externalOfferLink(raw) {
+  try {
+    const url = new URL(raw);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : null;
+  } catch { return null; }
+}
+
+function setupExternalPrices(productId) {
+  const section = document.getElementById("external-prices");
+  const button = document.getElementById("load-external-offers");
+  const offersGrid = document.getElementById("external-offers-grid");
+  const notice = document.getElementById("external-offers-notice");
+  if (!section || !button || !offersGrid || !notice) return;
+  section.hidden = false;
+
+  button.addEventListener("click", async () => {
+    if (!isLoggedIn()) return goLogin();
+    setBusy(button, true, "Searching...");
+    showMessage("external-offers-status", "Checking Google Shopping listings...");
+    clear(offersGrid);
+    try {
+      const result = await api.externalOffers(productId);
+      const offers = Array.isArray(result.offers) ? result.offers : [];
+      if (!offers.length) {
+        offersGrid.append(emptyBox("No external offers found", "Try again later, or check the merchant websites directly."));
+      }
+      offers.forEach(offer => {
+        const href = externalOfferLink(offer.offerUrl);
+        if (!href) return;
+        const card = node("article", "external-offer");
+        if (offer.imageUrl) {
+          const image = productImage(offer.imageUrl, offer.title);
+          image.classList.add("external-offer-image");
+          card.append(image);
+        }
+        const details = node("div", "external-offer-details");
+        details.append(node("span", "eyebrow", offer.merchant || "External seller"));
+        details.append(node("h3", "", offer.title || "External listing"));
+        const price = node("strong", "external-offer-price", formatPrice(offer.price));
+        const link = node("a", "button button-outline", "View listing ↗");
+        link.href = href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        const controls = node("div", "external-offer-actions");
+        controls.append(price, link);
+        details.append(controls);
+        card.append(details);
+        offersGrid.append(card);
+      });
+      const time = result.fetchedAt ? new Date(result.fetchedAt).toLocaleString("en-GB") : "just now";
+      showMessage("external-offers-status", `${offers.length} listing(s) found · checked ${time}`);
+      notice.textContent = result.notice || "Prices, shipping and availability may change. Confirm the exact model at the seller.";
+    } catch (error) {
+      const info = error.status === 503
+        ? "Live price comparison is unavailable until its provider is configured on the backend."
+        : error.status === 401
+          ? "Your session has expired. Sign in to compare prices."
+          : error.message || "Could not retrieve external listings.";
+      showMessage("external-offers-status", info);
+      notice.textContent = "";
+      if (error.status === 401) goLogin();
+    } finally {
+      setBusy(button, false);
+    }
+  });
+}
+
 async function initProduct() {
   const container = document.getElementById("product-detail");
   const id = new URLSearchParams(location.search).get("id");
@@ -405,6 +473,7 @@ async function initProduct() {
       addProduct(p.id,amount,button);
     });
     actions.append(inputWrap, button); info.append(actions); detail.append(media, info); container.append(detail);
+    setupExternalPrices(p.id);
   } catch (error) { clear(container); container.append(errorBox(error.message)); }
 }
 
