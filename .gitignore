@@ -1,9 +1,9 @@
-# Local environment and editor files
-.env
-.env.*
-!.env.example
-.vscode/
-.idea/
 node_modules/
 dist/
+.env
+.env.local
+.env.*.local
+!.env.example
+*.tsbuildinfo
 .DS_Store
+.vscode/
