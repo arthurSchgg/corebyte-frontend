@@ -7,6 +7,7 @@ const pageRoot = inPages ? "./" : "./pages/";
 const assetRoot = inPages ? "../assets/" : "./assets/";
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const checkoutStore = "corebyte.checkout";
+let lastCart = null;
 
 function node(tag, className = "", text = "") {
   const element = document.createElement(tag);
@@ -68,6 +69,96 @@ function setBusy(button, busy, label) {
 function goLogin() {
   const next = location.pathname + location.search;
   location.href = `${pageRoot}login.html?next=${encodeURIComponent(next)}`;
+}
+
+
+async function refreshCartBadge() {
+  const link = document.querySelector(".cart-link");
+  if (!link || !isLoggedIn()) return;
+  try {
+    lastCart = cartData(await getCartOrEmpty());
+    const count = lastCart.items.reduce((sum, item) => sum + quantity(item.quantity), 0);
+    let badge = link.querySelector(".cart-count");
+    if (!badge) { badge = node("span", "cart-count"); link.append(badge); }
+    badge.textContent = count > 99 ? "99+" : String(count);
+    badge.hidden = count === 0;
+  } catch { /* Cart preview is optional; the cart page reports real errors. */ }
+}
+function setupCartPreview() {
+  const link = document.querySelector(".cart-link");
+  if (!link) return;
+  const backdrop = node("div", "drawer-backdrop");
+  backdrop.hidden = true;
+  const drawer = node("aside", "cart-drawer");
+  drawer.hidden = true;
+  drawer.id = "cart-preview";
+  drawer.setAttribute("role", "dialog");
+  drawer.setAttribute("aria-modal", "true");
+  drawer.setAttribute("aria-labelledby", "cart-preview-title");
+  const heading = node("div", "drawer-heading");
+  const title = node("h2", "", "Your cart"); title.id = "cart-preview-title";
+  const close = node("button", "drawer-close", "×");
+  close.type = "button"; close.setAttribute("aria-label", "Close cart preview");
+  heading.append(title, close);
+  const content = node("div", "drawer-body");
+  content.append(node("p", "status-text", "Loading your cart..."));
+  const footer = node("div", "drawer-footer");
+  drawer.append(heading, content, footer);
+  document.body.append(backdrop, drawer);
+  let previousFocus = null;
+  function dismiss() {
+    if (drawer.hidden) return;
+    backdrop.hidden = drawer.hidden = true;
+    document.body.classList.remove("drawer-open");
+    previousFocus?.focus();
+  }
+  close.addEventListener("click", dismiss);
+  backdrop.addEventListener("click", dismiss);
+  document.addEventListener("keydown", (event) => {
+    if (drawer.hidden) return;
+    if (event.key === "Escape") return dismiss();
+    if (event.key !== "Tab") return;
+    const focusable = [...drawer.querySelectorAll('button:not([disabled]),a[href],input:not([disabled])')];
+    const first = focusable[0], last = focusable.at(-1);
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+  });
+  link.setAttribute("aria-label", "Preview shopping cart");
+  link.setAttribute("aria-haspopup", "dialog");
+  link.setAttribute("aria-controls", drawer.id);
+  link.addEventListener("click", async (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (!isLoggedIn()) return goLogin();
+    previousFocus = document.activeElement;
+    backdrop.hidden = drawer.hidden = false;
+    document.body.classList.add("drawer-open");
+    content.replaceChildren(node("p", "status-text", "Loading your cart..."));
+    footer.replaceChildren();
+    close.focus();
+    try {
+      const cart = cartData(await getCartOrEmpty());
+      lastCart = cart;
+      clear(content);
+      if (!cart.items.length) content.append(emptyBox("Your cart is empty", "Browse products to add your first item."));
+      for (const item of cart.items) {
+        const row = node("div", "drawer-item");
+        row.append(productImage(item.imageUrl,item.productName));
+        const info = node("div");
+        info.append(node("strong", "", item.productName), node("small", "", `${item.quantity} × ${formatPrice(item.unitPrice)}`));
+        row.append(info);content.append(row);
+      }
+      const summary = node("div", "drawer-total");
+      summary.append(node("span", "", "Total"), node("strong", "", formatPrice(cart.total)));
+      const view = node("a", "button button-outline full", "View cart"); view.href = `${pageRoot}cart.html`;
+      footer.append(summary,view);
+      if (cart.items.length) {
+        const checkout = node("a", "button button-primary full", "Place order");
+        checkout.href = `${pageRoot}checkout.html`; footer.append(checkout);
+      }
+    } catch (error) { content.replaceChildren(errorBox(error.message)); }
+  });
+  if (isLoggedIn()) refreshCartBadge();
 }
 
 function setActiveNav() {
@@ -135,7 +226,8 @@ async function addProduct(id, amount, button) {
   try {
     await api.addToCart(id, amount);
     sessionStorage.removeItem(checkoutStore);
-    toast("Product added to cart.");
+    await refreshCartBadge();
+    toast("Product added to cart. Open the cart to review it.");
   } catch (error) {
     toast(error.message || "Couldn't add product.");
     if (error.status === 401) goLogin();
@@ -151,10 +243,11 @@ async function loadFeatured() {
     if (!response.content?.length) return list.append(emptyBox("No products yet", "New inventory will appear here when an administrator adds it.", `${pageRoot}products.html`, "Browse catalog"));
     response.content.forEach((p) => list.append(productCard(p)));
     const sample = document.querySelector(".sample-note");
-    if (sample) sample.textContent = "Current catalog prices and stock";
+    if (sample) sample.textContent = "Live catalog · prices and stock updated";
   } catch (error) {
-    clear(list);
-    list.append(errorBox("Start the Spring Boot API on localhost:8888 and refresh this page."));
+    // Keep the supplied design previews visible while the API is offline.
+    const sample = document.querySelector(".sample-note");
+    if (sample) sample.textContent = "Visual preview · start the API to load real products";
   }
 }
 
@@ -282,6 +375,7 @@ function initCart() {
       else await api.changeQuantity(item.id,value);
       sessionStorage.removeItem(checkoutStore);
       await load();
+      await refreshCartBadge();
     } catch (error) { toast(error.message); await load(); }
   }
   async function load() {
@@ -333,6 +427,7 @@ async function initCheckout() {
     try {
       const order = await api.checkout(saved.key);
       sessionStorage.removeItem(checkoutStore);
+      await refreshCartBadge();
       showMessage("checkout-message", `Order ${order.id} placed successfully.`,true);
       clear(list);
       list.append(emptyBox("Order placed", "Your order is saved. You can view it in order history.", "./orders.html", "View my orders"));
@@ -454,5 +549,6 @@ window.addEventListener("corebyte:session-expired",()=>{
   toast("Your session has expired. Please sign in again.");
 });
 setupHeader();
+setupCartPreview();
 const initializers={home:loadFeatured,products:initCatalog,product:initProduct,cart:initCart,checkout:initCheckout,login:initLogin,register:initRegister,profile:initProfile,orders:initOrders,admin:initAdmin};
 initializers[page]?.();

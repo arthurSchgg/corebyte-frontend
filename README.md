@@ -36,3 +36,9 @@ Access tokens are held in `sessionStorage` (cleared when the tab closes). This i
 Update styles in the one stylesheet and page behaviors in `js/app.js`. API fetches stay in `js/api.js`; token management stays in `js/auth.js`. API strings are inserted via `textContent`, not interpolated into `innerHTML`.
 
 The local product illustrations are examples only. Product imagery and prices in the catalog come from your database; an icon is shown only if the product image URL is unusable.
+
+## Integrated storefront
+The cart icon opens an accessible cart preview. All protected operations still require a valid JWT from the backend. Product filters are limited to the data supported by the current API.
+
+## Manual review
+Open the site via a local HTTP server. Visit all pages at desktop and mobile sizes, sign in, view live products, manage the cart and check an idempotent checkout. Check the browser console and Network panel. Do not use real payment data; no payment gateway has been implemented.

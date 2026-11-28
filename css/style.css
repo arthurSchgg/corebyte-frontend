@@ -212,3 +212,23 @@ label{font-size:12px;color:#d9e1ea}
 @media(max-width:480px){
   .page-content .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.page-content .product-card .product-body{padding:12px}.product-card .product-body h3{font-size:12px}.product-price{font-size:14px}.product-actions{flex-wrap:wrap}.product-actions .button{flex-basis:100%}.toolbar-controls select{width:100%}.inline-check{margin-top:4px}.product-purchase{flex-wrap:wrap}.product-purchase .button{flex:1 1 100%}.admin-row{flex-wrap:wrap}.admin-row-actions{flex-direction:row;flex:1 1 100%;justify-content:flex-end}
 }
+
+/* Cart preview */
+.cart-link{position:relative}
+.cart-count{position:absolute;right:-10px;top:-9px;min-width:17px;height:17px;border-radius:10px;display:grid;place-items:center;background:var(--blue);color:#fff;font-size:10px;font-weight:700;padding:0 3px}
+.drawer-open{overflow:hidden}
+.drawer-backdrop{position:fixed;inset:0;z-index:90;background:#000a}
+.cart-drawer{position:fixed;right:0;top:0;bottom:0;width:min(430px,100%);z-index:91;background:#0d131c;border-left:1px solid #2e4055;display:flex;flex-direction:column;box-shadow:-18px 0 60px #0008}
+.drawer-heading{min-height:80px;padding:24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.drawer-heading h2{font-size:18px;margin:0;letter-spacing:-.03em}
+.drawer-close{height:34px;width:34px;background:transparent;border:1px solid #394554;border-radius:4px;color:var(--text);font-size:24px;line-height:1}
+.drawer-close:hover{border-color:var(--blue)}
+.drawer-body{overflow:auto;flex:1;padding:18px 24px}
+.drawer-footer{padding:18px 24px 24px;border-top:1px solid var(--line);display:grid;gap:10px}
+.drawer-item{display:grid;grid-template-columns:75px minmax(0,1fr);align-items:center;gap:13px;border-bottom:1px solid var(--line);padding:13px 0}
+.drawer-item img{width:75px;height:75px;object-fit:contain;background:#101b27;border:1px solid var(--line);border-radius:4px}
+.drawer-item strong{display:block;font-size:12px;line-height:1.5}
+.drawer-item small{display:block;margin-top:4px;color:var(--muted)}
+.drawer-total{display:flex;justify-content:space-between;align-items:center;gap:15px;padding-bottom:8px}
+.drawer-total strong{font-size:18px}
+@media(max-width:480px){.drawer-heading{min-height:68px}.drawer-body{padding:14px}.drawer-footer{padding:14px}}

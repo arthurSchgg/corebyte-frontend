@@ -1,0 +1,9 @@
+# Local environment and editor files
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+node_modules/
+dist/
+.DS_Store
