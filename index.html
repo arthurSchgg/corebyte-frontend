@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="#0B0F14" name="theme-color"/>
+<meta content="Corebyte — hardware, peripherals and gaming." name="description"/>
+<title>Corebyte | Hardware &amp; Peripherals</title>
+<link href="./assets/logos/icon-symbol.svg" rel="icon" type="image/svg+xml"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="./css/style.css" rel="stylesheet"/>
+<script defer="" src="./js/app.js" type="module"></script>
+</head>
+<body data-page="home">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header">
+<div class="container header-inner">
+<a aria-label="Corebyte home" class="brand" href="./index.html">
+<img alt="Corebyte" height="44" src="./assets/logos/logo-compact.svg" width="178"/>
+</a>
+<nav aria-label="Main navigation" class="site-nav" id="main-navigation">
+<a aria-current="page" href="./index.html">Home</a>
+<a href="./pages/products.html">Products</a>
+<a href="./pages/orders.html">Orders</a></nav>
+<div class="header-actions">
+<a class="header-link" href="./pages/login.html">Account</a>
+<a aria-label="Open cart" class="cart-link" href="./pages/cart.html">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M3 4h2l2 11h11l2-8H6M8 20h.01M18 20h.01"></path></svg>
+</a>
+<button aria-controls="main-navigation" aria-expanded="false" aria-label="Open menu" class="menu-toggle" id="menu-toggle" type="button">
+<span></span><span></span><span></span>
+</button>
+</div>
+</div>
+</header>
+<main id="main-content">
+<section class="hero">
+<div class="container hero-inner">
+<div class="hero-copy">
+<span class="eyebrow">HARDWARE / PERIPHERALS / GAMING</span>
+<h1>Performance for<br/><em>your setup.</em></h1>
+<p>Components and peripherals for the setup you want to build.</p>
+<a class="button button-primary" href="./pages/products.html">Browse products <span aria-hidden="true">→</span></a>
+</div>
+<div class="hero-media">
+<img alt="Desktop gaming computer illuminated in blue" fetchpriority="high" height="410" src="./assets/images/hero-pc.webp" width="880"/>
+</div>
+</div>
+</section>
+<section aria-labelledby="categories-heading" class="categories container">
+<div class="section-heading">
+<h2 id="categories-heading">Shop by category</h2>
+<a class="text-link" href="./pages/products.html">View all products →</a>
+</div>
+<div class="category-grid">
+<a class="category" href="./pages/products.html"><img alt="" height="40" src="./assets/icons/cpu.svg" width="40"/><span>Hardware</span></a>
+<a class="category" href="./pages/products.html"><img alt="" height="40" src="./assets/icons/graphics-card.svg" width="40"/><span>Graphics cards</span></a>
+<a class="category" href="./pages/products.html"><img alt="" height="40" src="./assets/icons/headset.svg" width="40"/><span>Peripherals</span></a>
+<a class="category" href="./pages/products.html"><img alt="" height="40" src="./assets/icons/monitor.svg" width="40"/><span>Monitors</span></a>
+<a class="category" href="./pages/products.html"><img alt="" height="40" src="./assets/icons/game-controller.svg" width="40"/><span>Gaming</span></a>
+</div>
+</section>
+<section aria-labelledby="featured-heading" class="featured container">
+<div class="section-heading">
+<div>
+<span class="eyebrow">COREBYTE SELECTION</span>
+<h2 id="featured-heading">Featured hardware</h2>
+</div>
+<span class="sample-note">Sample images • live stock and prices load from the API</span>
+</div>
+<!-- Sample cards for styling only. Replace this grid using GET /v1/corebyte-product. -->
+<div aria-live="polite" class="product-grid" data-products-grid="" id="featured-products">
+<article class="product-card">
+<div class="product-visual"><img alt="Triple-fan graphics card" height="405" loading="lazy" src="./assets/images/graphics-card.webp" width="411"/></div>
+<div class="product-body"><span class="product-type">GRAPHICS CARDS</span><h3>Graphics Card</h3><p>Performance components</p></div>
+</article>
+<article class="product-card">
+<div class="product-visual"><img alt="Desktop processor" height="405" loading="lazy" src="./assets/images/processor.webp" width="414"/></div>
+<div class="product-body"><span class="product-type">PROCESSORS</span><h3>Processor</h3><p>Built for demanding workloads</p></div>
+</article>
+<article class="product-card">
+<div class="product-visual"><img alt="Desktop memory modules" height="407" loading="lazy" src="./assets/images/memory.webp" width="411"/></div>
+<div class="product-body"><span class="product-type">MEMORY</span><h3>DDR Memory</h3><p>Speed for your system</p></div>
+</article>
+<article class="product-card">
+<div class="product-visual"><img alt="Black gaming headset with blue lighting" height="407" loading="lazy" src="./assets/images/headset.webp" width="414"/></div>
+<div class="product-body"><span class="product-type">PERIPHERALS</span><h3>Gaming Headset</h3><p>Clear sound and communication</p></div>
+</article>
+</div>
+</section>
+</main>
+<footer class="site-footer">
+<div class="container footer-inner">
+<a class="footer-brand" href="./index.html"><img alt="Corebyte — Hardware, Peripherals, Gaming" height="48" loading="lazy" src="./assets/logos/logo-horizontal.svg" width="240"/></a>
+<p>Hardware. Peripherals. Gaming.</p>
+<nav aria-label="Footer navigation"><a href="./index.html">Home</a><a href="./pages/products.html">Products</a><a href="./pages/login.html">Account</a></nav>
+</div>
+<div class="container footer-bottom">© <span id="current-year">2026</span> Corebyte. All rights reserved.</div>
+</footer>
+</body>
+</html>
