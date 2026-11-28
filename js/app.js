@@ -1,31 +1,249 @@
-// Layout only: API integration belongs to the next modules.
-const menuButton = document.querySelector("#menu-toggle");
-const menu = document.querySelector("#main-navigation");
+import { api, ApiError } from "./api.js";
+import { getToken, isLoggedIn, login, logout, requireLogin, safeNext, tokenRole } from "./auth.js";
 
-if (menuButton && menu) {
-  const closeMenu = () => {
-    menu.classList.remove("is-open");
-    menuButton.setAttribute("aria-expanded", "false");
-    menuButton.setAttribute("aria-label", "Open menu");
-  };
+const page = document.body.dataset.page || "home";
+const inPages = page !== "home";
+const pageRoot = inPages ? "./" : "./pages/";
+const assetRoot = inPages ? "../assets/" : "./assets/";
+const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const checkoutStore = "corebyte.checkout";
 
-  menuButton.addEventListener("click", () => {
-    const open = menu.classList.toggle("is-open");
-    menuButton.setAttribute("aria-expanded", String(open));
-    menuButton.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && menu.classList.contains("is-open")) {
-      closeMenu();
-      menuButton.focus();
-    }
-  });
-
-  menu.addEventListener("click", (event) => {
-    if (event.target.closest("a")) closeMenu();
-  });
+function node(tag, className = "", text = "") {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== "") element.textContent = String(text);
+  return element;
 }
 
-const year = document.querySelector("#current-year");
-if (year) year.textContent = new Date().getFullYear();
+function clear(container) { container?.replaceChildren(); }
+function text(id, value) { const target = document.getElementById(id); if (target) target.textContent = value; }
+function formatPrice(value) { return money.format(Number(value) || 0); }
+function quantity(value) { return Math.max(0, Math.floor(Number(value) || 0)); }
+function dateLabel(value) { const d = new Date(value); return isNaN(d.getTime()) ? String(value || "") : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); }
+function showMessage(target, message, success = false) {
+  const el = typeof target === "string" ? document.getElementById(target) : target;
+  if (!el) return;
+  el.textContent = message;
+  el.classList.toggle("good", success);
+}
+function safeImage(url) {
+  try {
+    const parsed = new URL(url, location.href);
+    if (["https:", "http:"].includes(parsed.protocol)) return parsed.href;
+  } catch { /* invalid URL */ }
+  return `${assetRoot}logos/icon-symbol.svg`;
+}
+function productImage(url, alt) {
+  const image = node("img");
+  image.src = safeImage(url);
+  image.alt = alt;
+  image.loading = "lazy";
+  image.onerror = () => { image.onerror = null; image.src = `${assetRoot}logos/icon-symbol.svg`; };
+  return image;
+}
+function emptyBox(title, description, href, label) {
+  const wrapper = node("div", "empty-state");
+  wrapper.append(node("h2", "", title), node("p", "", description));
+  if (href && label) {
+    const link = node("a", "", label);
+    link.href = href;
+    wrapper.append(link);
+  }
+  return wrapper;
+}
+function errorBox(message) { return emptyBox("Couldn't load this information", message); }
+function toast(message) {
+  let target = document.getElementById("site-toast");
+  if (!target) { target = node("div", "toast"); target.id = "site-toast"; target.setAttribute("role", "status"); target.setAttribute("aria-live", "polite"); document.body.append(target); }
+  target.textContent = message;
+  target.hidden = false;
+  // No timer needed: the message stays readable until the next action or page change.
+}
+function setBusy(button, busy, label) {
+  if (!button) return;
+  button.disabled = busy;
+  if (busy) { button.dataset.oldText = button.textContent; button.textContent = label || "Working..."; }
+  else if (button.dataset.oldText) { button.textContent = button.dataset.oldText; delete button.dataset.oldText; }
+}
+function goLogin() {
+  const next = location.pathname + location.search;
+  location.href = `${pageRoot}login.html?next=${encodeURIComponent(next)}`;
+}
+
+function setActiveNav() {
+  const nav = document.getElementById("main-navigation");
+  if (!nav) return;
+  const current = page === "home" ? "index.html" : ["products", "product"].includes(page) ? "products.html" : null;
+  for (const link of nav.querySelectorAll("a")) {
+    link.removeAttribute("aria-current");
+    if (current && link.pathname.endsWith(current)) link.setAttribute("aria-current", "page");
+  }
+}
+function setupHeader() {
+  const btn = document.getElementById("menu-toggle");
+  const nav = document.getElementById("main-navigation");
+  if (btn && nav) {
+    const close = () => { nav.classList.remove("is-open"); btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-label", "Open menu"); };
+    btn.addEventListener("click", () => {
+      const open = nav.classList.toggle("is-open");
+      btn.setAttribute("aria-expanded", String(open));
+      btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    });
+    nav.addEventListener("click", (e) => { if (e.target.closest("a")) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  }
+  const year = document.getElementById("current-year");
+  if (year) year.textContent = new Date().getFullYear();
+  const accountLink = document.querySelector(".header-link");
+  if (accountLink && isLoggedIn()) { accountLink.href = `${pageRoot}profile.html`; accountLink.textContent = "My account"; }
+  if (tokenRole() === "ADMIN") {
+    const adminLink = node("a", "header-link", "Admin"); adminLink.href = `${pageRoot}admin.html`;
+    document.querySelector(".header-actions")?.prepend(adminLink);
+  }
+  setActiveNav();
+}
+
+function productCard(product) {
+  const card = node("article", "product-card");
+  const link = node("a", "product-card-link");
+  link.href = `${pageRoot}product.html?id=${encodeURIComponent(product.id)}`;
+  const visual = node("div", "product-visual");
+  visual.append(productImage(product.imageUrl, product.name));
+  const body = node("div", "product-body");
+  body.append(node("span", "product-type", "COREBYTE CATALOG"), node("h3", "", product.name));
+  link.append(visual, body);
+  const information = node("div", "product-body");
+  information.append(node("div", "product-price", formatPrice(product.price)));
+  const count = quantity(product.stock);
+  information.append(node("p", `product-stock${count === 0 ? " out" : ""}`, count > 0 ? `${count} in stock` : "Out of stock"));
+  const actions = node("div", "product-actions");
+  const add = node("button", "button button-primary", "Add to cart");
+  add.type = "button";
+  add.disabled = count === 0;
+  add.addEventListener("click", () => addProduct(product.id, 1, add));
+  const details = node("a", "button button-outline", "Details");
+  details.href = link.href;
+  actions.append(add, details);
+  information.append(actions);
+  card.append(link, information);
+  return card;
+}
+
+async function addProduct(id, amount, button) {
+  if (!isLoggedIn()) return goLogin();
+  setBusy(button, true, "Adding...");
+  try {
+    await api.addToCart(id, amount);
+    sessionStorage.removeItem(checkoutStore);
+    toast("Product added to cart.");
+  } catch (error) {
+    toast(error.message || "Couldn't add product.");
+    if (error.status === 401) goLogin();
+  } finally { setBusy(button, false); }
+}
+
+async function loadFeatured() {
+  const list = document.getElementById("featured-products");
+  if (!list) return;
+  try {
+    const response = await api.products(0, 4);
+    clear(list);
+    if (!response.content?.length) return list.append(emptyBox("No products yet", "New inventory will appear here when an administrator adds it.", `${pageRoot}products.html`, "Browse catalog"));
+    response.content.forEach((p) => list.append(productCard(p)));
+    const sample = document.querySelector(".sample-note");
+    if (sample) sample.textContent = "Current catalog prices and stock";
+  } catch (error) {
+    clear(list);
+    list.append(errorBox("Start the Spring Boot API on localhost:8888 and refresh this page."));
+  }
+}
+
+function initCatalog() {
+  const list = document.getElementById("catalog-grid");
+  const search = document.getElementById("product-search");
+  const sort = document.getElementById("catalog-sort");
+  const onlyStock = document.getElementById("stock-only");
+  const prev = document.getElementById("prev-page");
+  const next = document.getElementById("next-page");
+  const clearSearch = document.getElementById("clear-search");
+  let currentPage = 0, maxPages = 1, products = [], exactSearch = false;
+
+  const render = () => {
+    clear(list);
+    let current = [...products];
+    if (onlyStock.checked) current = current.filter(p => quantity(p.stock) > 0);
+    if (sort.value === "price-asc") current.sort((a,b) => Number(a.price) - Number(b.price));
+    if (sort.value === "price-desc") current.sort((a,b) => Number(b.price) - Number(a.price));
+    if (sort.value === "name") current.sort((a,b) => a.name.localeCompare(b.name));
+    if (current.length === 0) list.append(emptyBox("No products found", "Try removing the current search or stock filter."));
+    else current.forEach(p => list.append(productCard(p)));
+    text("catalog-count", exactSearch ? "Exact name search" : `${products.length} on this page`);
+    text("pagination-label", exactSearch ? "Search result" : `Page ${currentPage + 1} of ${maxPages}`);
+    prev.disabled = exactSearch || currentPage === 0;
+    next.disabled = exactSearch || currentPage + 1 >= maxPages;
+  };
+  async function load() {
+    showMessage("catalog-status", "Loading products...");
+    try {
+      const response = await api.products(currentPage, 12);
+      products = response.content || [];
+      maxPages = Math.max(1, Number(response.totalPages) || 1);
+      showMessage("catalog-status", "");
+      render();
+    } catch (error) { products = []; clear(list); list.append(errorBox(error.message)); showMessage("catalog-status", ""); }
+  }
+  search.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = document.getElementById("product-query").value.trim();
+    if (!name) { exactSearch = false; currentPage = 0; return load(); }
+    exactSearch = true;
+    showMessage("catalog-status", "Searching...");
+    try { products = [await api.productByName(name)]; showMessage("catalog-status", ""); render(); }
+    catch(error) {
+      products = []; clear(list);
+      list.append(error.status === 404 ? emptyBox("No exact match", "Try the product's complete name, or clear the search.") : errorBox(error.message));
+      showMessage("catalog-status", ""); renderControlsOnly();
+    }
+  });
+  function renderControlsOnly() { prev.disabled = true; next.disabled = true; text("catalog-count", "No matching products"); text("pagination-label", "Search result"); }
+  clearSearch.addEventListener("click", () => { document.getElementById("product-query").value = ""; exactSearch = false; currentPage = 0; load(); });
+  sort.addEventListener("change", render);
+  onlyStock.addEventListener("change", render);
+  prev.addEventListener("click", () => { if (currentPage > 0) { currentPage--; load(); } });
+  next.addEventListener("click", () => { if (currentPage + 1 < maxPages) { currentPage++; load(); } });
+  load();
+}
+
+async function initProduct() {
+  const container = document.getElementById("product-detail");
+  const id = new URLSearchParams(location.search).get("id");
+  if (!id) return container.replaceChildren(errorBox("No product was selected."));
+  try {
+    const p = await api.product(id);
+    clear(container);
+    const detail = node("article", "product-detail");
+    const media = node("div", "product-detail-image");
+    media.append(productImage(p.imageUrl,p.name));
+    const info = node("div", "product-detail-info");
+    info.append(node("span", "eyebrow", "COREBYTE / PRODUCT"), node("h1", "", p.name), node("p", "", p.description));
+    info.append(node("div", "product-detail-price", formatPrice(p.price)));
+    info.append(node("span", `product-stock${quantity(p.stock) === 0 ? " out" : ""}`, p.stock > 0 ? `${p.stock} available` : "Out of stock"));
+    const actions = node("div", "product-purchase");
+    const inputWrap = node("div", "quantity-input");
+    const label = node("label", "", "Quantity"); label.htmlFor = "product-quantity";
+    const input = node("input"); Object.assign(input, { id: "product-quantity", type: "number", min: "1", max: String(p.stock), step: "1", value: "1" });
+    inputWrap.append(label, input);
+    const button = node("button", "button button-primary", "Add to cart"); button.type="button"; button.disabled = quantity(p.stock) === 0;
+    button.addEventListener("click", () => {
+      const amount = Number(input.value);
+      if (!Number.isInteger(amount) || amount < 1 || amount > quantity(p.stock)) return toast("Choose a valid quantity.");
+      addProduct(p.id,amount,button);
+    });
+    actions.append(inputWrap, button); info.append(actions); detail.append(media, info); container.append(detail);
+  } catch (error) { clear(container); container.append(errorBox(error.message)); }
+}
+
+window.addEventListener("corebyte:session-expired",()=>{ toast("Your session has expired. Please sign in again."); });
+setupHeader();
+const initializers = {home:loadFeatured,products:initCatalog,product:initProduct};
+initializers[page]?.();
