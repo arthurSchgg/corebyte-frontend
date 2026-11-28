@@ -403,7 +403,56 @@ async function initOrders() {
   }catch(error){clear(list);list.append(errorBox(error.message));}
 }
 
-window.addEventListener("corebyte:session-expired",()=>{ toast("Your session has expired. Please sign in again."); });
+function initAdmin() {
+  if (!requireLogin()) return;
+  if(tokenRole()!=="ADMIN")return showMessage("admin-gate","This page is reserved for administrators. Your account does not have admin access.");
+  document.getElementById("admin-panel").hidden=false;
+  const form=document.getElementById("admin-product-form");
+  const list=document.getElementById("admin-products");
+  const prev=document.getElementById("admin-prev"),next=document.getElementById("admin-next");
+  let pageIndex=0,maxPages=1;
+  const fields={id:document.getElementById("admin-product-id"),name:document.getElementById("admin-name"),description:document.getElementById("admin-description"),price:document.getElementById("admin-price"),stock:document.getElementById("admin-stock"),imageUrl:document.getElementById("admin-image")};
+  const reset=()=>{form.reset();fields.id.value="";text("admin-form-title","Add product");};
+  document.getElementById("admin-cancel").addEventListener("click",reset);
+  async function load(){
+    try{
+      const data=await api.products(pageIndex,10);clear(list);maxPages=Math.max(1,Number(data.totalPages)||1);
+      if(!data.content.length)list.append(emptyBox("No products","Use the form to add the first product."));
+      for(const p of data.content){
+        const row=node("article","admin-row");row.append(productImage(p.imageUrl,p.name));
+        const info=node("div","admin-row-content");info.append(node("strong","",p.name),node("small","",`${formatPrice(p.price)} · Stock: ${p.stock}`));row.append(info);
+        const actions=node("div","admin-row-actions");
+        const edit=node("button","button button-outline","Edit");edit.type="button";
+        edit.addEventListener("click",()=>{for(const k of Object.keys(fields))fields[k].value=p[k]??"";text("admin-form-title","Edit product");window.scrollTo({top:0,behavior:"smooth"});});
+        const remove=node("button","button button-danger","Delete");remove.type="button";
+        remove.addEventListener("click",async()=>{
+          if(!confirm(`Delete ${p.name}? Products used in carts or orders cannot be deleted.`))return;
+          setBusy(remove,true,"Deleting...");
+          try{await api.deleteProduct(p.id);toast("Product deleted.");load();}
+          catch(error){toast(error.message);setBusy(remove,false);}
+        });
+        actions.append(edit,remove);row.append(actions);list.append(row);
+      }
+      prev.disabled=pageIndex===0;next.disabled=pageIndex+1>=maxPages;
+      text("admin-page-label",`${pageIndex+1}/${maxPages}`);
+    }catch(error){clear(list);list.append(errorBox(error.message));if(error.status===403)showMessage("admin-gate","Access denied by the server.");}
+  }
+  form.addEventListener("submit",async(e)=>{
+    e.preventDefault();const btn=document.getElementById("admin-save");setBusy(btn,true,"Saving...");
+    const data={name:fields.name.value.trim(),description:fields.description.value.trim(),price:Number(fields.price.value),stock:Number(fields.stock.value),imageUrl:fields.imageUrl.value.trim()};
+    if(!Number.isInteger(data.stock)||data.stock<0||data.price<=0){showMessage("admin-feedback","Please enter a valid price and stock quantity.");setBusy(btn,false);return;}
+    try{await api.saveProduct(data,fields.id.value||undefined);showMessage("admin-feedback","Product saved.",true);reset();pageIndex=0;await load();}
+    catch(error){showMessage("admin-feedback",error.message);}
+    finally{setBusy(btn,false);}
+  });
+  prev.addEventListener("click",()=>{if(pageIndex>0){pageIndex--;load();}});
+  next.addEventListener("click",()=>{if(pageIndex+1<maxPages){pageIndex++;load();}});
+  load();
+}
+
+window.addEventListener("corebyte:session-expired",()=>{
+  toast("Your session has expired. Please sign in again.");
+});
 setupHeader();
-const initializers = {home:loadFeatured,products:initCatalog,product:initProduct,login:initLogin,register:initRegister,profile:initProfile,orders:initOrders,cart:initCart,checkout:initCheckout};
+const initializers={home:loadFeatured,products:initCatalog,product:initProduct,cart:initCart,checkout:initCheckout,login:initLogin,register:initRegister,profile:initProfile,orders:initOrders,admin:initAdmin};
 initializers[page]?.();
