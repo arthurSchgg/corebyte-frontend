@@ -7,6 +7,18 @@ const pageRoot = inPages ? "./" : "./pages/";
 const assetRoot = inPages ? "../assets/" : "./assets/";
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const checkoutStore = "corebyte.checkout";
+const CATEGORY_LABELS = Object.freeze({
+  HARDWARE: "Hardware",
+  GRAPHICS_CARDS: "Graphics cards",
+  PERIPHERALS: "Peripherals",
+  MONITORS: "Monitors",
+  GAMING: "Gaming",
+  UNCATEGORIZED: "Other hardware"
+});
+function categoryLabel(code) {
+  return CATEGORY_LABELS[code] || "Corebyte catalog";
+}
+
 let lastCart = null;
 
 function node(tag, className = "", text = "") {
@@ -71,7 +83,7 @@ function goLogin() {
   location.href = `${pageRoot}login.html?next=${encodeURIComponent(next)}`;
 }
 
-
+// The cart preview is intentionally kept in this file: no UI framework or extra module.
 async function refreshCartBadge() {
   const link = document.querySelector(".cart-link");
   if (!link || !isLoggedIn()) return;
@@ -84,6 +96,7 @@ async function refreshCartBadge() {
     badge.hidden = count === 0;
   } catch { /* Cart preview is optional; the cart page reports real errors. */ }
 }
+
 function setupCartPreview() {
   const link = document.querySelector(".cart-link");
   if (!link) return;
@@ -201,7 +214,7 @@ function productCard(product) {
   const visual = node("div", "product-visual");
   visual.append(productImage(product.imageUrl, product.name));
   const body = node("div", "product-body");
-  body.append(node("span", "product-type", "COREBYTE CATALOG"), node("h3", "", product.name));
+  body.append(node("span", "product-type", categoryLabel(product.category).toUpperCase()), node("h3", "", product.name));
   link.append(visual, body);
   const information = node("div", "product-body");
   information.append(node("div", "product-price", formatPrice(product.price)));
@@ -254,56 +267,115 @@ async function loadFeatured() {
 function initCatalog() {
   const list = document.getElementById("catalog-grid");
   const search = document.getElementById("product-search");
+  const queryInput = document.getElementById("product-query");
+  const category = document.getElementById("category-select");
   const sort = document.getElementById("catalog-sort");
   const onlyStock = document.getElementById("stock-only");
   const prev = document.getElementById("prev-page");
   const next = document.getElementById("next-page");
   const clearSearch = document.getElementById("clear-search");
-  let currentPage = 0, maxPages = 1, products = [], exactSearch = false;
 
-  const render = () => {
+  const allowedCategories = Object.keys(CATEGORY_LABELS);
+  const url = new URL(location.href);
+  category.value = allowedCategories.includes(url.searchParams.get("category"))
+    ? url.searchParams.get("category") : "";
+  queryInput.value = url.searchParams.get("q") || "";
+
+  let currentPage = Math.max(0, Number.parseInt(url.searchParams.get("page") || "0", 10) || 0);
+  let maxPages = 1;
+  let products = [];
+  let loadId = 0;
+
+  function updateUrl() {
+    const url = new URL(location.href);
+    if (category.value) url.searchParams.set("category", category.value);
+    else url.searchParams.delete("category");
+    if (queryInput.value.trim()) url.searchParams.set("q", queryInput.value.trim());
+    else url.searchParams.delete("q");
+    if (currentPage) url.searchParams.set("page", String(currentPage));
+    else url.searchParams.delete("page");
+    history.replaceState(null, "", url.pathname + url.search);
+  }
+
+  function render() {
     clear(list);
-    let current = [...products];
-    if (onlyStock.checked) current = current.filter(p => quantity(p.stock) > 0);
-    if (sort.value === "price-asc") current.sort((a,b) => Number(a.price) - Number(b.price));
-    if (sort.value === "price-desc") current.sort((a,b) => Number(b.price) - Number(a.price));
-    if (sort.value === "name") current.sort((a,b) => a.name.localeCompare(b.name));
-    if (current.length === 0) list.append(emptyBox("No products found", "Try removing the current search or stock filter."));
-    else current.forEach(p => list.append(productCard(p)));
-    text("catalog-count", exactSearch ? "Exact name search" : `${products.length} on this page`);
-    text("pagination-label", exactSearch ? "Search result" : `Page ${currentPage + 1} of ${maxPages}`);
-    prev.disabled = exactSearch || currentPage === 0;
-    next.disabled = exactSearch || currentPage + 1 >= maxPages;
-  };
+    const visible = onlyStock.checked
+      ? products.filter(p => quantity(p.stock) > 0)
+      : products;
+    if (!visible.length) {
+      list.append(emptyBox("No products in this selection",
+        "Try another category or search, or contact an administrator to classify existing products."));
+    } else {
+      visible.forEach(p => list.append(productCard(p)));
+    }
+    text("catalog-count", `${products.length} product(s) on this page`);
+    text("pagination-label", `Page ${currentPage + 1} of ${maxPages}`);
+    prev.disabled = currentPage === 0;
+    next.disabled = currentPage + 1 >= maxPages;
+    const title = category.value ? categoryLabel(category.value) : "Hardware & peripherals";
+    text("catalog-heading", title);
+  }
+
   async function load() {
+    const requestId = ++loadId;
+    updateUrl();
     showMessage("catalog-status", "Loading products...");
     try {
-      const response = await api.products(currentPage, 12);
+      const order = {
+        "price-asc": "price,asc",
+        "price-desc": "price,desc",
+        name: "name,asc"
+      }[sort.value] || "id,asc";
+
+      const response = await api.products(currentPage, 12, {
+        category: category.value,
+        q: queryInput.value.trim(),
+        sort: order
+      });
+      if (requestId !== loadId) return;
       products = response.content || [];
       maxPages = Math.max(1, Number(response.totalPages) || 1);
+      if (currentPage >= maxPages && currentPage > 0) {
+        currentPage = maxPages - 1;
+        return load();
+      }
       showMessage("catalog-status", "");
       render();
-    } catch (error) { products = []; clear(list); list.append(errorBox(error.message)); showMessage("catalog-status", ""); }
-  }
-  search.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const name = document.getElementById("product-query").value.trim();
-    if (!name) { exactSearch = false; currentPage = 0; return load(); }
-    exactSearch = true;
-    showMessage("catalog-status", "Searching...");
-    try { products = [await api.productByName(name)]; showMessage("catalog-status", ""); render(); }
-    catch(error) {
-      products = []; clear(list);
-      list.append(error.status === 404 ? emptyBox("No exact match", "Try the product's complete name, or clear the search.") : errorBox(error.message));
-      showMessage("catalog-status", ""); renderControlsOnly();
+    } catch (error) {
+      if (requestId !== loadId) return;
+      products = [];
+      clear(list);
+      list.append(errorBox(error.message));
+      showMessage("catalog-status", "");
+      prev.disabled = next.disabled = true;
     }
+  }
+
+  search.addEventListener("submit", event => {
+    event.preventDefault();
+    currentPage = 0;
+    load();
   });
-  function renderControlsOnly() { prev.disabled = true; next.disabled = true; text("catalog-count", "No matching products"); text("pagination-label", "Search result"); }
-  clearSearch.addEventListener("click", () => { document.getElementById("product-query").value = ""; exactSearch = false; currentPage = 0; load(); });
-  sort.addEventListener("change", render);
+  clearSearch.addEventListener("click", () => {
+    queryInput.value = "";
+    currentPage = 0;
+    load();
+  });
+  category.addEventListener("change", () => {
+    currentPage = 0;
+    load();
+  });
+  sort.addEventListener("change", () => {
+    currentPage = 0;
+    load();
+  });
   onlyStock.addEventListener("change", render);
-  prev.addEventListener("click", () => { if (currentPage > 0) { currentPage--; load(); } });
-  next.addEventListener("click", () => { if (currentPage + 1 < maxPages) { currentPage++; load(); } });
+  prev.addEventListener("click", () => {
+    if (currentPage > 0) { currentPage--; load(); }
+  });
+  next.addEventListener("click", () => {
+    if (currentPage + 1 < maxPages) { currentPage++; load(); }
+  });
   load();
 }
 
@@ -506,7 +578,7 @@ function initAdmin() {
   const list=document.getElementById("admin-products");
   const prev=document.getElementById("admin-prev"),next=document.getElementById("admin-next");
   let pageIndex=0,maxPages=1;
-  const fields={id:document.getElementById("admin-product-id"),name:document.getElementById("admin-name"),description:document.getElementById("admin-description"),price:document.getElementById("admin-price"),stock:document.getElementById("admin-stock"),imageUrl:document.getElementById("admin-image")};
+  const fields={id:document.getElementById("admin-product-id"),name:document.getElementById("admin-name"),description:document.getElementById("admin-description"),category:document.getElementById("admin-category"),price:document.getElementById("admin-price"),stock:document.getElementById("admin-stock"),imageUrl:document.getElementById("admin-image")};
   const reset=()=>{form.reset();fields.id.value="";text("admin-form-title","Add product");};
   document.getElementById("admin-cancel").addEventListener("click",reset);
   async function load(){
@@ -534,8 +606,8 @@ function initAdmin() {
   }
   form.addEventListener("submit",async(e)=>{
     e.preventDefault();const btn=document.getElementById("admin-save");setBusy(btn,true,"Saving...");
-    const data={name:fields.name.value.trim(),description:fields.description.value.trim(),price:Number(fields.price.value),stock:Number(fields.stock.value),imageUrl:fields.imageUrl.value.trim()};
-    if(!Number.isInteger(data.stock)||data.stock<0||data.price<=0){showMessage("admin-feedback","Please enter a valid price and stock quantity.");setBusy(btn,false);return;}
+    const data={name:fields.name.value.trim(),description:fields.description.value.trim(),category:fields.category.value,price:Number(fields.price.value),stock:Number(fields.stock.value),imageUrl:fields.imageUrl.value.trim()};
+    if(!data.category || !Number.isInteger(data.stock)||data.stock<0||data.price<=0){showMessage("admin-feedback","Please enter a valid price and stock quantity.");setBusy(btn,false);return;}
     try{await api.saveProduct(data,fields.id.value||undefined);showMessage("admin-feedback","Product saved.",true);reset();pageIndex=0;await load();}
     catch(error){showMessage("admin-feedback",error.message);}
     finally{setBusy(btn,false);}

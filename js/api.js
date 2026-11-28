@@ -39,8 +39,14 @@ export async function request(path, options = {}) {
 const qs = (params) => new URLSearchParams(params).toString();
 
 export const api = {
-  // Current backend searches by EXACT name; no category or brand filter yet.
-  products: (page = 0, size = 12) => request(`/v1/corebyte-product?${qs({ page, size })}`, { auth: false }),
+  // Backend applies category, name and ordering before pagination.
+  products: (page = 0, size = 12, filters = {}) => {
+    const params = { page, size };
+    if (filters.category) params.category = filters.category;
+    if (filters.q) params.q = filters.q;
+    if (filters.sort) params.sort = filters.sort;
+    return request(`/v1/corebyte-product?${qs(params)}`, { auth: false });
+  },
   product: (id) => request(`/v1/corebyte-product/${encodeURIComponent(id)}`, { auth: false }),
   productByName: (name) => request(`/v1/corebyte-product/search?${qs({ name })}`, { auth: false }),
   register: (data) => request("/v1/corebyte-user", { method: "POST", data, auth: false }),
