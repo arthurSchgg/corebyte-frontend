@@ -55,3 +55,14 @@ The frontend consists of the existing Corebyte visual assets, HTML pages, a sing
 - The admin form now includes a required category for product creation and updates.
 - Flyway V3 labels old products `UNCATEGORIZED`; administrators must assign their proper category, not guess by product name.
 - Stock-only remains scoped to the loaded page; category, search and sorting happen in the backend.
+
+## External prices (optional, not Corebyte checkout prices)
+
+Product detail pages include a **Find live offers** button. It calls the authenticated backend endpoint
+`GET /v1/price-comparison/products/{productId}`; the Spring Boot server (not the public JS)
+uses `SERPAPI_KEY` to search Google Shopping in Brazil. The backend caches results for 20 minutes.
+Without a configured key, the UI displays a clear unavailable message and continues to work.
+External offers are **third-party search results**, sometimes different models or SKUs, and
+shipping or stock may differ. These offers NEVER overwrite the Corebyte product's stored price,
+cart totals or checkout. API usage may be billed by the provider; no real-time results are shown
+unless the upstream API actually responds.
