@@ -37,8 +37,21 @@ Update styles in the one stylesheet and page behaviors in `js/app.js`. API fetch
 
 The local product illustrations are examples only. Product imagery and prices in the catalog come from your database; an icon is shown only if the product image URL is unusable.
 
-## Integrated storefront
-The cart icon opens an accessible cart preview. All protected operations still require a valid JWT from the backend. Product filters are limited to the data supported by the current API.
+## Branch and review
 
-## Manual review
-Open the site via a local HTTP server. Visit all pages at desktop and mobile sizes, sign in, view live products, manage the cart and check an idempotent checkout. Check the browser console and Network panel. Do not use real payment data; no payment gateway has been implemented.
+The frontend consists of the existing Corebyte visual assets, HTML pages, a single CSS file and only three JS files. The cart preview opens from the header; all protected operations still require a valid JWT issued by Spring Boot.
+
+### Manual acceptance list (without introducing test suites)
+
+- Visit all 10 pages at both desktop and mobile widths.
+- Start the API, create an account and log in; confirm product list, details and cart.
+- Submit checkout once; retry with the same idempotency key only after an uncertain network result.
+- Check account updates and order history; open Admin with an authorized account.
+- Browser console and Network tab should have no failing requests when the API is available.
+
+## Product categories
+- Home category cards now open `/pages/products.html?category=GRAPHICS_CARDS` (or another explicit category).
+- The backend `GET /v1/corebyte-product` supports optional `category`, partial `q`, `page`, `size` and `sort` parameters.
+- The admin form now includes a required category for product creation and updates.
+- Flyway V3 labels old products `UNCATEGORIZED`; administrators must assign their proper category, not guess by product name.
+- Stock-only remains scoped to the loaded page; category, search and sorting happen in the backend.

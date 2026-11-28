@@ -1,21 +1,22 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0B0F14">
-  <meta name="description" content="Corebyte — hardware, peripherals and gaming.">
-  <title>Product administration | Corebyte</title>
-  <link rel="icon" href="../assets/logos/icon-symbol.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css">
-  <script type="module" src="../js/app.js"></script>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="#0B0F14" name="theme-color"/>
+<meta content="Corebyte — hardware, peripherals and gaming." name="description"/>
+<title>Product administration | Corebyte</title>
+<link href="../assets/logos/icon-symbol.svg" rel="icon" type="image/svg+xml"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="../css/style.css" rel="stylesheet"/>
+<script src="../js/app.js" type="module"></script>
 </head>
 <body data-page="admin">
-  <a class="skip-link" href="#main-content">Skip to content</a>
-  <header class="site-header">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header">
 <div class="container header-inner">
 <a aria-label="Corebyte home" class="brand" href="../index.html">
 <img alt="Corebyte" height="44" src="../assets/logos/logo-compact.svg" width="178"/>
@@ -23,6 +24,8 @@
 <nav aria-label="Main navigation" class="site-nav" id="main-navigation">
 <a href="../index.html">Home</a>
 <a href="./products.html">Products</a>
+
+
 <a href="./orders.html">Orders</a></nav>
 <div class="header-actions">
 <a class="header-link" href="./login.html">Account</a>
@@ -35,10 +38,10 @@
 </div>
 </div>
 </header>
-  <main id="main-content">
+<main id="main-content">
 <div class="page-head"><div class="container"><p class="eyebrow">ADMINISTRATION</p><h1>Inventory manager</h1><p>Manage the product catalog. Only authenticated administrators can make changes.</p></div></div>
-<div class="container page-content"><p id="admin-gate" role="status" class="status-text"></p><div class="admin-layout" id="admin-panel" hidden><section class="panel"><h2 id="admin-form-title">Add product</h2><form class="form-stack" id="admin-product-form"><input type="hidden" id="admin-product-id"><label for="admin-name">Product name</label><input id="admin-name" name="name" maxlength="300" required><label for="admin-description">Description</label><textarea id="admin-description" name="description" maxlength="1000" rows="4" required></textarea><label for="admin-price">Price (BRL)</label><input type="number" id="admin-price" name="price" step="0.01" min="0.01" required><label for="admin-stock">Stock quantity</label><input type="number" id="admin-stock" name="stock" step="1" min="0" required><label for="admin-image">Image URL (HTTPS)</label><input type="url" id="admin-image" name="imageUrl" maxlength="2048" placeholder="https://..." required><div class="form-actions"><button class="button button-primary" id="admin-save" type="submit">Save product</button><button class="button button-outline" id="admin-cancel" type="button">Clear</button></div><p class="form-feedback" id="admin-feedback" role="status"></p></form></section><section><div class="toolbar"><h2>Products</h2><div><button class="button button-outline" id="admin-prev" type="button">Previous</button> <span id="admin-page-label">1</span> <button class="button button-outline" id="admin-next" type="button">Next</button></div></div><div id="admin-products" class="admin-products" aria-live="polite"></div></section></div></div></main>
-  <footer class="site-footer">
+<div class="container page-content"><p class="status-text" id="admin-gate" role="status"></p><div class="admin-layout" hidden="" id="admin-panel"><section class="panel"><h2 id="admin-form-title">Add product</h2><form class="form-stack" id="admin-product-form"><input id="admin-product-id" type="hidden"/><label for="admin-name">Product name</label><input id="admin-name" maxlength="300" name="name" required=""/><label for="admin-description">Description</label><textarea id="admin-description" maxlength="1000" name="description" required="" rows="4"></textarea><label for="admin-category">Product category</label><select id="admin-category" name="category" required><option value="">Select a category</option><option value="HARDWARE">Hardware</option><option value="GRAPHICS_CARDS">Graphics cards</option><option value="PERIPHERALS">Peripherals</option><option value="MONITORS">Monitors</option><option value="GAMING">Gaming</option><option value="UNCATEGORIZED">Other / unclassified</option></select><label for="admin-price">Price (BRL)</label><input id="admin-price" min="0.01" name="price" required="" step="0.01" type="number"/><label for="admin-stock">Stock quantity</label><input id="admin-stock" min="0" name="stock" required="" step="1" type="number"/><label for="admin-image">Image URL (HTTPS)</label><input id="admin-image" maxlength="2048" name="imageUrl" placeholder="https://..." required="" type="url"/><div class="form-actions"><button class="button button-primary" id="admin-save" type="submit">Save product</button><button class="button button-outline" id="admin-cancel" type="button">Clear</button></div><p class="form-feedback" id="admin-feedback" role="status"></p></form></section><section><div class="toolbar"><h2>Products</h2><div><button class="button button-outline" id="admin-prev" type="button">Previous</button> <span id="admin-page-label">1</span> <button class="button button-outline" id="admin-next" type="button">Next</button></div></div><div aria-live="polite" class="admin-products" id="admin-products"></div></section></div></div></main>
+<footer class="site-footer">
 <div class="container footer-inner">
 <a class="footer-brand" href="../index.html"><img alt="Corebyte — Hardware, Peripherals, Gaming" height="48" loading="lazy" src="../assets/logos/logo-horizontal.svg" width="240"/></a>
 <p>Hardware. Peripherals. Gaming.</p>
@@ -46,6 +49,6 @@
 </div>
 <div class="container footer-bottom">© <span id="current-year">2026</span> Corebyte. All rights reserved.</div>
 </footer>
-  <div id="site-toast" role="status" aria-live="polite" class="toast" hidden></div>
+<div aria-live="polite" class="toast" hidden="" id="site-toast" role="status"></div>
 </body>
 </html>
