@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B0F14">
+  <meta name="description" content="Corebyte — hardware, peripherals and gaming.">
+  <title>Shopping cart | Corebyte</title>
+  <link rel="icon" href="../assets/logos/icon-symbol.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <script type="module" src="../js/app.js"></script>
+</head>
+<body data-page="cart">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+<div class="container header-inner">
+<a aria-label="Corebyte home" class="brand" href="../index.html">
+<img alt="Corebyte" height="44" src="../assets/logos/logo-compact.svg" width="178"/>
+</a>
+<nav aria-label="Main navigation" class="site-nav" id="main-navigation">
+<a href="../index.html">Home</a>
+<a href="./products.html">Products</a>
+<a href="./products.html">Hardware</a>
+<a href="./products.html">Peripherals</a>
+</nav>
+<div class="header-actions">
+<a class="header-link" href="./login.html">Account</a>
+<a aria-label="Open cart" class="cart-link" href="./cart.html">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M3 4h2l2 11h11l2-8H6M8 20h.01M18 20h.01"></path></svg>
+</a>
+<button aria-controls="main-navigation" aria-expanded="false" aria-label="Open menu" class="menu-toggle" id="menu-toggle" type="button">
+<span></span><span></span><span></span>
+</button>
+</div>
+</div>
+</header>
+  <main id="main-content">
+<div class="page-head"><div class="container"><p class="eyebrow">YOUR SELECTION</p><h1>Shopping cart</h1><p>Review your items before placing an order.</p></div></div>
+<div class="container page-content two-col"><section><div id="cart-items" class="cart-items" aria-live="polite"><p class="status-text">Loading your cart...</p></div></section><aside class="summary-card"><h2>Order summary</h2><div class="summary-row"><span>Items</span><strong id="cart-item-count">—</strong></div><div class="summary-row total"><span>Total</span><strong id="cart-total">—</strong></div><a class="button button-primary full" href="./checkout.html" id="cart-checkout-link">Review order <span>→</span></a><p class="field-note">Order placement does not process payments.</p></aside></div></main>
+  <footer class="site-footer">
+<div class="container footer-inner">
+<a class="footer-brand" href="../index.html"><img alt="Corebyte — Hardware, Peripherals, Gaming" height="48" loading="lazy" src="../assets/logos/logo-horizontal.svg" width="240"/></a>
+<p>Hardware. Peripherals. Gaming.</p>
+<nav aria-label="Footer navigation"><a href="../index.html">Home</a><a href="./products.html">Products</a><a href="./login.html">Account</a></nav>
+</div>
+<div class="container footer-bottom">© <span id="current-year">2026</span> Corebyte. All rights reserved.</div>
+</footer>
+  <div id="site-toast" role="status" aria-live="polite" class="toast" hidden></div>
+</body>
+</html>

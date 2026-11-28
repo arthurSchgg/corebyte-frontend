@@ -243,6 +243,104 @@ async function initProduct() {
   } catch (error) { clear(container); container.append(errorBox(error.message)); }
 }
 
+function cartData(cart) { return { items: cart?.items || [], total: cart?.total ?? 0 }; }
+function cartRows(items, editable, onChange) {
+  const wrapper = node("div", "cart-items");
+  items.forEach((item) => {
+    const row = node("article", "cart-row");
+    row.append(productImage(item.imageUrl,item.productName));
+    const content = node("div");
+    const heading = node("h3"); const link = node("a", "", item.productName);
+    link.href = `./product.html?id=${encodeURIComponent(item.productId)}`; heading.append(link);
+    content.append(heading, node("p", "", `${formatPrice(item.unitPrice)} each`));
+    if (editable) {
+      const label = node("label", "", "Quantity ");
+      const input = node("input"); input.type="number"; input.min="1"; input.step="1"; input.value=String(item.quantity); input.setAttribute("aria-label", `Quantity of ${item.productName}`);
+      input.addEventListener("change", () => onChange(item, Number(input.value), "update", input));
+      label.append(input);content.append(label);
+    } else content.append(node("p", "", `Quantity: ${item.quantity}`));
+    const side = node("aside"); side.append(node("strong", "", formatPrice(item.subtotal)));
+    if (editable) {
+      const remove = node("button", "link-button", "Remove"); remove.type="button";
+      remove.addEventListener("click", () => onChange(item, null, "remove", remove)); side.append(remove);
+    }
+    row.append(content,side); wrapper.append(row);
+  });
+  return wrapper;
+}
+function getCartOrEmpty() { return api.cart().catch(error => { if (error.status === 404) return { items:[], total:0 }; throw error; }); }
+
+function initCart() {
+  if (!requireLogin()) return;
+  const list = document.getElementById("cart-items");
+  const checkout = document.getElementById("cart-checkout-link");
+  async function update(item, value, action, control) {
+    if (action === "update" && (!Number.isInteger(value) || value < 1)) { toast("Quantity must be a positive whole number."); return load(); }
+    control.disabled = true;
+    try {
+      if (action === "remove") await api.removeFromCart(item.id);
+      else await api.changeQuantity(item.id,value);
+      sessionStorage.removeItem(checkoutStore);
+      await load();
+    } catch (error) { toast(error.message); await load(); }
+  }
+  async function load() {
+    try {
+      const cart = cartData(await getCartOrEmpty());
+      clear(list);
+      text("cart-item-count", cart.items.reduce((n,item) => n + quantity(item.quantity),0));
+      text("cart-total", formatPrice(cart.total));
+      checkout.style.pointerEvents = cart.items.length ? "" : "none";
+      checkout.setAttribute("aria-disabled", String(cart.items.length === 0));
+      checkout.classList.toggle("disabled-link",cart.items.length === 0);
+      if (!cart.items.length) list.append(emptyBox("Your cart is empty", "Products added to your cart will appear here.", "./products.html", "Explore products"));
+      else list.append(...cartRows(cart.items,true,update).childNodes);
+    } catch(error) { clear(list);list.append(errorBox(error.message)); }
+  }
+  load();
+}
+
+function fingerprint(items) { return items.map(i=>`${i.productId}:${i.quantity}`).sort().join("|"); }
+function checkoutAttempt() { try { return JSON.parse(sessionStorage.getItem(checkoutStore)||"null"); } catch {return null;} }
+async function initCheckout() {
+  if (!requireLogin()) return;
+  const list = document.getElementById("checkout-items");
+  const submit = document.getElementById("checkout-submit");
+  let cart = { items:[],total:0 };
+  let saved = checkoutAttempt();
+  try {
+    cart = cartData(await getCartOrEmpty());
+    clear(list);
+    if (!cart.items.length) {
+      if (saved?.submitted) {
+        list.append(emptyBox("Confirm your last request", "Your previous order may have been placed. Retry with the same request key to get its result, without placing a duplicate."));
+        text("checkout-total", formatPrice(saved.total));
+        submit.textContent = "Retry confirmation";
+        submit.disabled = false;
+      } else list.append(emptyBox("Nothing to check out", "Add products to your cart before placing an order.", "./products.html", "Explore products"));
+    } else {
+      list.append(...cartRows(cart.items,false).childNodes);
+      text("checkout-total", formatPrice(cart.total)); submit.disabled=false;
+      if (saved && saved.fingerprint !== fingerprint(cart.items)) { saved = null; sessionStorage.removeItem(checkoutStore); }
+    }
+  } catch(error) { clear(list); list.append(errorBox(error.message)); }
+  submit.addEventListener("click", async () => {
+    if (!saved && !cart.items.length) return;
+    saved ||= { key: crypto.randomUUID(), fingerprint: fingerprint(cart.items), total: cart.total, submitted:false };
+    saved.submitted = true;
+    sessionStorage.setItem(checkoutStore,JSON.stringify(saved));
+    setBusy(submit,true,"Placing order...");
+    try {
+      const order = await api.checkout(saved.key);
+      sessionStorage.removeItem(checkoutStore);
+      showMessage("checkout-message", `Order ${order.id} placed successfully.`,true);
+      clear(list);
+      list.append(emptyBox("Order placed", "Your order is saved. You can view it in order history.", "./orders.html", "View my orders"));
+      submit.disabled = true;
+    } catch(error) { showMessage("checkout-message", `${error.message} — retry using the same key if the response was lost.`); setBusy(submit,false); }
+  });
+}
+
 function initLogin() {
   const form = document.getElementById("login-form");
   form.addEventListener("submit", async (e) => {
@@ -307,5 +405,5 @@ async function initOrders() {
 
 window.addEventListener("corebyte:session-expired",()=>{ toast("Your session has expired. Please sign in again."); });
 setupHeader();
-const initializers = {home:loadFeatured,products:initCatalog,product:initProduct,login:initLogin,register:initRegister,profile:initProfile,orders:initOrders};
+const initializers = {home:loadFeatured,products:initCatalog,product:initProduct,login:initLogin,register:initRegister,profile:initProfile,orders:initOrders,cart:initCart,checkout:initCheckout};
 initializers[page]?.();
