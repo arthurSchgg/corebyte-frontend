@@ -1,68 +1,73 @@
-# Corebyte frontend
+# Corebyte Frontend
 
-HTML, one CSS file (`css/style.css`) and three JavaScript modules (`js/app.js`, `js/api.js`, `js/auth.js`). No framework, build step or library is required.
+React 19 + TypeScript + Vite 7 + React Router 7 + TanStack Query 5.
 
-## Run locally
+The storefront keeps the Corebyte visual identity: Sora, dark navy surfaces, electric blue `#0066FF`, original SVG brand assets and hardware illustrations, and a **single pure CSS stylesheet** (`src/styles/style.css`).
 
-1. Start the Corebyte Spring Boot backend on `http://localhost:8888` and make sure PostgreSQL/Flyway have been configured.
-2. Open this folder with VS Code **Live Server**, or run `python -m http.server 5500` from the repository root and visit `http://localhost:5500`.
-3. If the API uses another address, change `API_BASE` at the beginning of `js/api.js`.
-4. The backend must permit the frontend origin (`http://127.0.0.1:5500`, `http://localhost:5500` or the Live Server port) via Spring Security CORS. A browser blocks cross-origin requests otherwise. Do not use `Access-Control-Allow-Origin: *` for credentials.
+## Development
 
-## Supported pages
+Requires **Node.js 20.19+ or 22.12+** and a running Corebyte Spring Boot API / PostgreSQL.
 
-- `index.html` — home with live featured products and existing Corebyte assets.
-- `pages/products.html` — paginated live product catalog, current-page sort and stock filter, **exact-name** server search.
-- `pages/product.html?id=<UUID>` — product details and add to cart.
-- `pages/login.html`, `register.html` — authentication and sign-up.
-- `pages/cart.html`, `checkout.html` — cart changes and idempotent order creation.
-- `pages/orders.html`, `profile.html` — order history and self-service profile.
-- `pages/admin.html` — product administration for ADMIN JWTs; the API enforces permissions.
+```bash
+npm install
+npm run typecheck
+npm run build
+npm run dev
+```
 
-## Backend contracts and limits
+Open `http://localhost:5173`. To point at a different backend, create `.env` based on `.env.example` with `VITE_API_URL=http://localhost:8888`. Never put `SERPAPI_KEY`, PostgreSQL credentials or JWT signing keys into frontend variables.
 
-- The API returns Spring Page objects with a `content` array for product listings.
-- Product search by name is currently **exact-match**, not autocomplete or substring search. Stock filtering and sorting are scoped to the **current loaded page**. Brand/category filters need backend support.
-- Cart and order endpoints derive the user identity from the JWT.
-- Checkout requires a unique UUID in the `Idempotency-Key` header; retries for the same logical checkout reuse the same UUID. Checkout records orders and deducts stock **without payment processing or delivery details**.
-- The backend must have an administrator account provisioned securely before the admin page is useful.
+```bash
+npm run typecheck
+npm run build
+npm run preview
+```
 
-## Token handling
+No changes to backend endpoints are necessary for this migration. The backend must permit `http://localhost:5173` in `APP_CORS_ORIGINS`.
 
-Access tokens are held in `sessionStorage` (cleared when the tab closes). This is a simple multi-page solution, not a substitute for production-grade session design. Tokens last about 15 minutes; there is no refresh-token endpoint. The server verifies every protected request and rejects inactive users and expired tokens. Use HTTPS and a careful XSS/content-security strategy in production.
+## Architecture
 
-## Development notes
+- `src/pages/` — separate screens for home, catalog, product details, login, signup, cart, checkout, orders, profile and administration.
+- `src/components/` — shared shell, accessible cart preview, product cards and display states.
+- `src/lib/api.ts` — typed API calls and common error handling.
+- `src/types/models.ts` — Java Spring Boot DTO-compatible TypeScript interfaces.
+- `src/context/` — JWT session and notifications.
+- `src/hooks/useCart.ts` — TanStack Query hooks and cache invalidation.
+- `public/assets/` — existing Corebyte images/icons/logos.
+- `src/styles/style.css` — one centralized plain stylesheet.
 
-Update styles in the one stylesheet and page behaviors in `js/app.js`. API fetches stay in `js/api.js`; token management stays in `js/auth.js`. API strings are inserted via `textContent`, not interpolated into `innerHTML`.
+## Real capabilities and limitations
 
-The local product illustrations are examples only. Product imagery and prices in the catalog come from your database; an icon is shown only if the product image URL is unusable.
+- Products: category navigation (`/products?category=GRAPHICS_CARDS`), case-insensitive partial name search, server-side ordering and pagination, in-stock display, stock status.
+- Accounts: registration and login, profile editing, password change, logout and deactivation.
+- Cart: quantity updates, removal, side drawer, total from the backend.
+- Checkout: a unique `Idempotency-Key` is reused for retries; on success, order is recorded. **No payment is taken and no shipping address is collected.**
+- Orders: list and inspect the user's orders.
+- Admin: authenticated access to product CRUD. **Actual authorization is enforced by Spring Security.** Existing products may be `UNCATEGORIZED` until manually classified.
+- External offers: authenticated on-demand Google Shopping comparison through the Spring backend. These are **third-party listings**, not Corebyte stock or prices. Verify exact models and delivery before visiting sellers; the backend must have `SERPAPI_KEY` configured for this feature.
+- Stock-only toggle filters the loaded catalog page (other filters are handled server-side).
 
-## Branch and review
+## Release preparation
 
-The frontend consists of the existing Corebyte visual assets, HTML pages, a single CSS file and only three JS files. The cart preview opens from the header; all protected operations still require a valid JWT issued by Spring Boot.
+1. Configure a real HTTPS backend URL for production (`VITE_API_URL=https://your-api-domain`). The frontend intentionally **does not fall back to localhost in production**.
+2. Configure the deployed frontend origin in Spring Boot `APP_CORS_ORIGINS`. This must match the exact browser origin.
+3. In the repository, run `npm install`, `npm run typecheck`, `npm run build`, then manually check login, product search, cart, checkout, order history and admin with a live backend.
+4. Run the Vite preview server with `npm run preview` and check that direct SPA routes `/products/...`, `/login`, `/orders` work on your hosting platform.
+5. Set up a real administrator account on the backend. Do not expose API secrets or database credentials as `VITE_` variables.
+6. When dependency installation succeeds, commit the generated `package-lock.json` and switch CI to `npm ci` for reproducibility.
 
-### Manual acceptance list (without introducing test suites)
+**Release limitation:** This project does not process payments, shipping or order cancellation; an order records stock and order history only. Do not present this as a real checkout/payment gateway.
 
-- Visit all 10 pages at both desktop and mobile widths.
-- Start the API, create an account and log in; confirm product list, details and cart.
-- Submit checkout once; retry with the same idempotency key only after an uncertain network result.
-- Check account updates and order history; open Admin with an authorized account.
-- Browser console and Network tab should have no failing requests when the API is available.
+## Authentication and deployment
 
-## Product categories
-- Home category cards now open `/pages/products.html?category=GRAPHICS_CARDS` (or another explicit category).
-- The backend `GET /v1/corebyte-product` supports optional `category`, partial `q`, `page`, `size` and `sort` parameters.
-- The admin form now includes a required category for product creation and updates.
-- Flyway V3 labels old products `UNCATEGORIZED`; administrators must assign their proper category, not guess by product name.
-- Stock-only remains scoped to the loaded page; category, search and sorting happen in the backend.
+The current backend issues short-lived bearer JWTs and does not expose refresh-cookie endpoints. To preserve login across a page refresh in the existing application, access tokens are stored in `sessionStorage`, and cleared after logout, password changes or 401 responses. This is a pragmatic migration choice, **not ideal for high-security production**: use HTTPS, CSP, XSS protections, and prefer an HTTP-only Secure/SameSite session cookie via a backend enhancement in the future. Never treat decoded JWT role claims in the UI as security enforcement.
 
-## External prices (optional, not Corebyte checkout prices)
+SPA routing requires a rewrite from non-file routes to `index.html` in production; `vercel.json` provides a rewrite rule if hosting on Vercel. Static assets are served from `/assets/`.
 
-Product detail pages include a **Find live offers** button. It calls the authenticated backend endpoint
-`GET /v1/price-comparison/products/{productId}`; the Spring Boot server (not the public JS)
-uses `SERPAPI_KEY` to search Google Shopping in Brazil. The backend caches results for 20 minutes.
-Without a configured key, the UI displays a clear unavailable message and continues to work.
-External offers are **third-party search results**, sometimes different models or SKUs, and
-shipping or stock may differ. These offers NEVER overwrite the Corebyte product's stored price,
-cart totals or checkout. API usage may be billed by the provider; no real-time results are shown
-unless the upstream API actually responds.
+## Git Flow
+
+Open PRs from `refactor/*` to `develop`, then merge `develop` into `main` once approved. Avoid committing `node_modules/`, `dist/` or `.env`.
+
+## Validation
+
+Run `npm install`, `npm run typecheck`, `npm run build` and manually verify real API flows locally. Without a running backend and the necessary credentials, a successful frontend build does not prove login, checkout or price comparison. No automated test suite was added because the project owner previously opted against it.
