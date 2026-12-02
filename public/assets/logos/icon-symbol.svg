@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128"><g transform="translate(0 0) scale(1.08)"><defs><linearGradient id="metal" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#FFF"/><stop offset="0.55" stop-color="#D9E2EE"/><stop offset="1" stop-color="#A7B9CD"/></linearGradient><linearGradient id="electric" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#40CBFF"/><stop offset="0.48" stop-color="#0873FF"/><stop offset="1" stop-color="#0048D0"/></linearGradient></defs>
+<path d="M27 32 58 11l46 21-22 16-25-12-13 10v33l16 10 26-15 20 16-47 26-32-21Z" fill="url(#metal)"/>
+<path d="M58 11 104 32 82 48 56 36Z" fill="url(#electric)"/>
+<path d="M56 51 87 34 104 32 80 51 94 60 70 76 56 67Z" fill="url(#electric)"/>
+<path d="M60 89 86 74 106 90 59 116 44 106Z" fill="url(#electric)"/>
+<path d="M44 46 57 36 70 43 57 53v22l13 9-10 5-16-10Z" fill="#0B0F14"/></g></svg>
