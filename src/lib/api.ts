@@ -1,7 +1,7 @@
 import type { Cart, CatalogFilters, Order, Page, PriceComparison, Product, ProductInput, TokenResponse, User } from "../types/models";
 import { clearToken, getToken } from "./session";
 
-const base = (import.meta.env.VITE_API_URL || "http://localhost:8888").replace(/\/$/, "");
+const base = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:8888" : "")).replace(/\/$/, "");
 export class ApiError extends Error {
   constructor(message: string, public readonly status: number) { super(message); this.name = "ApiError"; }
 }
@@ -15,12 +15,17 @@ type RequestOptions = {
 };
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = "GET", body, auth = true, headers = {}, signal } = options;
+  if (!base) throw new ApiError("Corebyte API is not configured. Set VITE_API_URL for this deployment.", 503);
   const token = auth ? getToken() : null;
-  const response = await fetch(`${base}${path}`, {
+  let response: Response;
+  try { response = await fetch(`${base}${path}`, {
     method, signal,
     headers: { "Accept": "application/json", ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
+  }); } catch (cause) {
+    if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
+    throw new ApiError("Unable to reach Corebyte API. Check the server connection and the configured URL.", 503);
+  }
   if (!response.ok) {
     let message = `Request failed (HTTP ${response.status})`;
     try {

@@ -10,6 +10,8 @@ Requires **Node.js 20.19+ or 22.12+** and a running Corebyte Spring Boot API / P
 
 ```bash
 npm install
+npm run typecheck
+npm run build
 npm run dev
 ```
 
@@ -44,6 +46,17 @@ No changes to backend endpoints are necessary for this migration. The backend mu
 - Admin: authenticated access to product CRUD. **Actual authorization is enforced by Spring Security.** Existing products may be `UNCATEGORIZED` until manually classified.
 - External offers: authenticated on-demand Google Shopping comparison through the Spring backend. These are **third-party listings**, not Corebyte stock or prices. Verify exact models and delivery before visiting sellers; the backend must have `SERPAPI_KEY` configured for this feature.
 - Stock-only toggle filters the loaded catalog page (other filters are handled server-side).
+
+## Release preparation
+
+1. Configure a real HTTPS backend URL for production (`VITE_API_URL=https://your-api-domain`). The frontend intentionally **does not fall back to localhost in production**.
+2. Configure the deployed frontend origin in Spring Boot `APP_CORS_ORIGINS`. This must match the exact browser origin.
+3. In the repository, run `npm install`, `npm run typecheck`, `npm run build`, then manually check login, product search, cart, checkout, order history and admin with a live backend.
+4. Run the Vite preview server with `npm run preview` and check that direct SPA routes `/products/...`, `/login`, `/orders` work on your hosting platform.
+5. Set up a real administrator account on the backend. Do not expose API secrets or database credentials as `VITE_` variables.
+6. When dependency installation succeeds, commit the generated `package-lock.json` and switch CI to `npm ci` for reproducibility.
+
+**Release limitation:** This project does not process payments, shipping or order cancellation; an order records stock and order history only. Do not present this as a real checkout/payment gateway.
 
 ## Authentication and deployment
 

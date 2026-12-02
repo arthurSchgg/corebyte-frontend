@@ -12,7 +12,7 @@ import { ErrorState, Loading } from "../components/State";
 function Offers({ id }: { id: string }) {
   const [enabled, setEnabled] = useState(false);
   const { token } = useAuth();
-  const offers = useQuery({ queryKey: ["offers", id], queryFn: ({ signal }) => api.offers(id, signal), enabled, staleTime: 60_000, retry: false });
+  const offers = useQuery({ queryKey: ["offers", id], queryFn: ({ signal }) => api.offers(id, signal), enabled: enabled && Boolean(token), staleTime: 60_000, retry: false });
   return <section className="offers-section"><div className="section-heading"><div><span className="eyebrow">EXTERNAL MARKETPLACE</span><h2>Compare prices at other stores</h2></div></div>
     <p className="muted">Offers are independent of Corebyte. Stock, price and checkout at those stores are handled by each retailer.</p>
     {!token ? <p className="notice">Sign in to compare external offers. <Link to="/login">Sign in</Link></p> : <button className="button button-outline" type="button" disabled={offers.isFetching} onClick={() => { if (!enabled) setEnabled(true); else void offers.refetch(); }}>{offers.isFetching ? "Searching..." : "Find live offers"}</button>}

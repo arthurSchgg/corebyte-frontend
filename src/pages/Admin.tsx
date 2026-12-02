@@ -27,7 +27,7 @@ export default function Admin() {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setError("");
     if (!form.name.trim() || !form.description.trim() || !form.imageUrl.trim()) return setError("Complete every product field.");
-    if (!Number.isFinite(form.price) || form.price <= 0 || !Number.isInteger(form.stock) || form.stock < 0) return setError("Enter a valid price and nonnegative integer stock.");
+    if (!Number.isFinite(form.price) || form.price <= 0 || form.price > 99_999_999.99 || !Number.isInteger(form.stock) || form.stock < 0) return setError("Enter a valid price and nonnegative integer stock.");
     try { await save.mutateAsync({ input: { ...form, name: form.name.trim(), description: form.description.trim(), imageUrl: form.imageUrl.trim() }, id: editing || undefined });
       toast(editing ? "Product updated." : "Product created."); reset(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save product."); }

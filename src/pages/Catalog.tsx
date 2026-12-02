@@ -7,7 +7,7 @@ import { Empty, ErrorState, Loading } from "../components/State";
 import { CATEGORIES, type ProductCategory } from "../types/models";
 const categoryCodes = Object.keys(CATEGORIES) as ProductCategory[];
 const categoryOptions = categoryCodes.map(value => ({ value, label: CATEGORIES[value] }));
-const sorting = [{value:"id,asc",label:"Newest catalog order"},{value:"price,asc",label:"Lowest price"},{value:"price,desc",label:"Highest price"},{value:"name,asc",label:"Name: A–Z"}];
+const sorting = [{value:"id,asc",label:"Catalog order"},{value:"price,asc",label:"Lowest price"},{value:"price,desc",label:"Highest price"},{value:"name,asc",label:"Name: A–Z"}];
 export default function Catalog() {
   const [params, setParams] = useSearchParams();
   const category = categoryCodes.includes(params.get("category") as ProductCategory) ? params.get("category") as ProductCategory : "";
